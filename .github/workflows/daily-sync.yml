@@ -1,0 +1,30 @@
+# Daily run of the proposal pipeline. It only scrapes and proposes; nothing is written
+# to the CRM until a reviewer approves it in the review app.
+# The SQLite decision store is kept between runs as a workflow artifact so that
+# decided proposals are never re-proposed. (In production this would be a hosted DB.)
+name: bellhaven-daily-sync
+on:
+  schedule:
+    - cron: "0 11 * * *"   # 11:00 UTC = 4:00 AM MST / 5:00 AM MDT, before the review team starts
+  workflow_dispatch: {}
+concurrency: bellhaven-sync   # never two runs at once
+permissions:
+  contents: read
+  actions: read   # needed to download the previous run's decision store
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Restore decision store
+        uses: dawidd6/action-download-artifact@v6
+        with: { name: sync-db, path: data, if_no_artifact_found: warn, workflow_conclusion: success }
+      - name: Run pipeline
+        env:
+          BELLHAVEN_TOKEN: ${{ secrets.BELLHAVEN_TOKEN }}
+        run: python -m bellhaven_sync.pipeline
+      - name: Save decision store
+        uses: actions/upload-artifact@v4
+        with: { name: sync-db, path: data/sync.db, overwrite: true }
