@@ -1,0 +1,5 @@
+# Daily run at 5:00 AM on the machine that hosts the review app (crontab -e).
+# The pipeline only proposes changes; nothing reaches the CRM until someone clicks Approve.
+0 5 * * * cd /path/to/bellhaven-sync && /usr/bin/python3 -m bellhaven_sync.pipeline >> data/pipeline.log 2>&1
+# On Linux, wrap it in flock so two runs never overlap:
+# 0 5 * * * cd /path/to/bellhaven-sync && flock -n /tmp/bellhaven-sync.lock python3 -m bellhaven_sync.pipeline >> data/pipeline.log 2>&1

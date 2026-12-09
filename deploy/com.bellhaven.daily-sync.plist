@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- macOS daily schedule (launchd). Runs the pipeline at 5:00 AM local time; if the Mac was asleep
+     at 5:00, launchd runs it when the Mac wakes. The pipeline only proposes changes: nothing reaches
+     the CRM until someone clicks Approve in the review app.
+     Install:   cp deploy/com.bellhaven.daily-sync.plist ~/Library/LaunchAgents/
+                launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.bellhaven.daily-sync.plist
+     Run now:   launchctl kickstart gui/$(id -u)/com.bellhaven.daily-sync
+     Remove:    launchctl bootout gui/$(id -u)/com.bellhaven.daily-sync
+     Before installing: replace /path/to/bellhaven-sync (three places) with the project folder,
+     and /opt/homebrew/bin/python3 with your python3 if it lives elsewhere. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.bellhaven.daily-sync</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/python3</string>
+        <string>-m</string>
+        <string>bellhaven_sync.pipeline</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/path/to/bellhaven-sync</string>
+    <key>StartCalendarInterval</key>
+    <dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>0</integer></dict>
+    <key>StandardOutPath</key>
+    <string>/path/to/bellhaven-sync/data/pipeline.log</string>
+    <key>StandardErrorPath</key>
+    <string>/path/to/bellhaven-sync/data/pipeline.log</string>
+</dict>
+</plist>
